@@ -10,5 +10,5 @@ registerDelayTimer : byte
 
 main :: proc()
 {
-	fmt.println("Hellope!")
+	fmt.println("This will be a chip 8 emulator!")
 }
