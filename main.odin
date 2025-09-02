@@ -74,13 +74,36 @@ update_audio :: proc(on: bool)
     }
 }
 
+// GRAPHICS
+SCREEN_WIDTH :: 64
+SCREEN_HEIGHT :: 32
+PIXELS_PER_PIXEL :: 16
+
+init_graphics :: proc()
+{
+    rl.InitWindow(SCREEN_WIDTH*PIXELS_PER_PIXEL, SCREEN_HEIGHT * PIXELS_PER_PIXEL, "oChip8 emulator")
+}
+
+deinit_graphics :: proc()
+{
+    rl.CloseWindow()
+}
+
 main :: proc()
 {
+    init_graphics()
+    defer deinit_graphics()
     init_audio()
     defer deinit_audio()
 
     update_audio(true)
-    sleepTime := 3 * time.Second
-    time.sleep(sleepTime)
+
+    for !rl.WindowShouldClose()
+    {
+        rl.BeginDrawing()
+        rl.ClearBackground({160, 200, 255, 255})
+        rl.EndDrawing()
+    }
+
     fmt.println("This will be a chip 8 emulator!")
 }
