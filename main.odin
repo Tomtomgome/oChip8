@@ -3,6 +3,7 @@ package chip8
 import "core:fmt"
 import "core:time"
 import "core:math"
+import "core:os"
 
 import rl "vendor:raylib"
 
@@ -91,6 +92,24 @@ deinit_graphics :: proc()
 
 main :: proc()
 {
+    if len(os.args) == 1
+    {
+        fmt.println("No input file, please specify a chip8 rom to load")
+        return
+    }
+    handleRomFile, errOpen := os.open(os.args[1])
+    if errOpen != os.ERROR_NONE
+    {
+        fmt.println("Could not open specified file")
+        return
+    }
+    defer os.close(handleRomFile)
+    nbRead, errRead := os.read(handleRomFile, memory[:])
+    if errRead != os.ERROR_NONE
+    {
+        fmt.println("Could not read specified file")
+    }
+
     init_graphics()
     defer deinit_graphics()
     init_audio()
@@ -104,6 +123,4 @@ main :: proc()
         rl.ClearBackground({160, 200, 255, 255})
         rl.EndDrawing()
     }
-
-    fmt.println("This will be a chip 8 emulator!")
 }
