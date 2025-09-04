@@ -80,6 +80,8 @@ SCREEN_WIDTH :: 64
 SCREEN_HEIGHT :: 32
 PIXELS_PER_PIXEL :: 16
 
+screenPixels : [SCREEN_HEIGHT][SCREEN_WIDTH]bool
+
 init_graphics :: proc()
 {
     rl.InitWindow(SCREEN_WIDTH*PIXELS_PER_PIXEL, SCREEN_HEIGHT * PIXELS_PER_PIXEL, "oChip8 emulator")
@@ -88,6 +90,20 @@ init_graphics :: proc()
 deinit_graphics :: proc()
 {
     rl.CloseWindow()
+}
+
+update_screen :: proc()
+{
+    for y in 0..<SCREEN_HEIGHT
+    {
+        for x in 0..<SCREEN_WIDTH
+        {
+            if screenPixels[y][x]
+            {
+                rl.DrawRectangle(i32(x*PIXELS_PER_PIXEL), i32(y*PIXELS_PER_PIXEL), PIXELS_PER_PIXEL, PIXELS_PER_PIXEL, rl.RAYWHITE)
+            }
+        }
+    }
 }
 
 main :: proc()
@@ -104,7 +120,7 @@ main :: proc()
         return
     }
     defer os.close(handleRomFile)
-    nbRead, errRead := os.read(handleRomFile, memory[:])
+    nbRead, errRead := os.read(handleRomFile, memory[512:])
     if errRead != os.ERROR_NONE
     {
         fmt.println("Could not read specified file")
@@ -117,10 +133,22 @@ main :: proc()
 
     update_audio(true)
 
+    for y in 0..<SCREEN_HEIGHT
+    {
+        for x in 0..<SCREEN_WIDTH
+        {
+            if x % 2 != y % 2
+            {
+                screenPixels[y][x] = true
+            }
+        }
+    }
+
     for !rl.WindowShouldClose()
     {
         rl.BeginDrawing()
-        rl.ClearBackground({160, 200, 255, 255})
+        rl.ClearBackground({0, 0, 0, 255})
+        update_screen()
         rl.EndDrawing()
     }
 }
