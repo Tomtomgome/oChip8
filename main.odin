@@ -3,11 +3,15 @@ package chip8
 import "core:fmt"
 import "core:time"
 import "core:math"
+import "core:math/rand"
 import "core:os"
+import "core:encoding/endian"
+import "core:slice"
 
 import rl "vendor:raylib"
 
 memory : [4096]byte
+stack : [16]u16
 registers : [16]byte
 registerI : u16
 registerSoundTimer : byte
@@ -92,6 +96,82 @@ deinit_graphics :: proc()
     rl.CloseWindow()
 }
 
+clear_pixels :: proc()
+{
+    for y in 0..<SCREEN_HEIGHT
+    {
+        for x in 0..<SCREEN_WIDTH
+        {
+            screenPixels[y][x] = false
+        }
+    }
+}
+
+get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
+{
+    lx := x
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    screenByte <<= 1
+    lx += 1
+    screenByte |= 1 if screenPixels[y][lx] else 0
+    return
+}
+
+set_screenByte :: proc(x, y: u8, b: byte)
+{
+    x := x + 7
+    b := b
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+    x -= 1
+    b >>= 1
+    screenPixels[y][x] = b & 0x1 == 1
+}
+
+set_byte :: proc(x, y: u8, b: byte) -> (collision: bool)
+{
+    screenByte := get_screenByte(x, y)
+    newScreenByte := screenByte ~ b
+    collision = true if newScreenByte != screenByte | b else false
+    set_screenByte(x, y, newScreenByte)
+    return
+}
+
 update_screen :: proc()
 {
     for y in 0..<SCREEN_HEIGHT
@@ -105,6 +185,196 @@ update_screen :: proc()
         }
     }
 }
+
+// INTERPRETER
+DECODE_FREQUENCY :: 1000 // Hz
+
+Instruction :: bit_field u16
+{
+    n1: u8 | 4,
+    n2: u8 | 4,
+    n3: u8 | 4,
+    n4: u8 | 4
+}
+
+fetch :: proc() -> (i: Instruction)
+{
+    valid : bool
+    res : u16
+    res, valid = endian.get_u16(memory[registerPC:], .Little)
+    if !valid
+    {
+        fmt.println("Warning : Could not fetch instruction properly")
+    }
+    i = Instruction(res)
+    return
+}
+
+decode :: proc(i: Instruction)
+{
+}
+
+increment_programCounter :: proc()
+{
+    registerPC = registerPC + 1
+}
+
+// Instruction set
+SYS_ADDR :: proc(addr: u16)
+{
+    // Do nothing
+}
+
+CLS :: proc()
+{
+    clear_pixels()
+}
+
+RET :: proc()
+{
+    registerSP = registerSP - 1
+    registerPC = stack[registerSP]
+}
+
+JP_ADDR :: proc(addr: u16)
+{
+    registerPC = addr
+}
+
+CALL_ADDR :: proc(addr: u16)
+{
+    stack[registerSP] = registerPC
+    registerSP = registerSP + 1
+    registerPC = addr
+}
+
+SE_VX_BYTE :: proc(vx: u8, b: byte)
+{
+    if registers[vx] == b
+    {
+        increment_programCounter()
+    }
+}
+
+SNE_VX_BYTE :: proc(vx: u8, b: byte)
+{
+    if registers[vx] != b
+    {
+        increment_programCounter()
+    }
+}
+
+SE_VX_VY :: proc(vx, vy : u8)
+{
+    if registers[vx] == registers[vy]
+    {
+        increment_programCounter()
+    }
+}
+
+LD_VX_BYTE :: proc(vx: u8, b: byte)
+{
+    registers[vx] = b
+}
+
+ADD_VX_BYTE :: proc(vx: u8, b: byte)
+{
+    registers[vx] = registers[vx] + b
+}
+
+LD_VX_VY :: proc(vx, vy : u8)
+{
+    registers[vx] = registers[vy]
+}
+
+OR_VX_VY :: proc(vx, vy : u8)
+{
+    registers[vx] = registers[vx] | registers[vy]
+}
+
+AND_VX_VY :: proc(vx, vy : u8)
+{
+    registers[vx] = registers[vx] & registers[vy]
+}
+
+XOR_VX_VY :: proc(vx, vy : u8)
+{
+    registers[vx] = registers[vx] ~ registers[vy]
+}
+
+ADD_VX_VY :: proc(vx, vy : u8)
+{
+    result : u16 = u16(registers[vx]) + u16(registers[vy])
+    if result > 255
+    {
+        registers[15] = 1
+    }
+    else
+    {
+        registers[15] = 0
+    }
+    registers[vx] = u8(result & 0x0F)
+}
+
+SUB_VX_VY :: proc(vx, vy : u8)
+{
+    registers[15] = 1 if registers[vx] > registers[vy] else 0
+    registers[vx] = registers[vx] - registers[vy]
+}
+
+SHR_VX :: proc(vx: u8)
+{
+    registers[15] = 1 if registers[vx] & 0x01 == 1 else 0
+    registers[vx] = registers[vx] >> 1
+}
+
+SUBN_VX_VY :: proc(vx, vy : u8)
+{
+    registers[15] = 1 if registers[vy] > registers[vx] else 0
+    registers[vx] = registers[vy] - registers[vx]
+}
+
+SHL_VX :: proc(vx: u8)
+{
+    registers[15] = 1 if registers[vx] & 0x80 == 1 else 0
+    registers[vx] = registers[vx] << 1
+}
+
+SNE_VX_VY :: proc(vx, vy : u8)
+{
+    if registers[vx] != registers[vy]
+    {
+        increment_programCounter()
+    }
+}
+
+LD_I_ADDR :: proc(addr: u16)
+{
+    registerI = addr
+}
+
+JP_V0_ADDR :: proc(addr: u16)
+{
+    registerPC = addr + u16(registers[0])
+}
+
+RND_VX_BYTE :: proc(vx: u8, b: byte)
+{
+    randNum : u8
+    nbRead := rand.read(slice.bytes_from_ptr(&randNum, 1))
+    registers[vx] = randNum & b
+}
+
+DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
+{
+    registers[15] = 0
+    for i in 0..<n
+    {
+        registers[15] = 1 if set_byte(vx, vy + i, memory[registerI + u16(i)]) else 0
+    }
+}
+
+
 
 main :: proc()
 {
@@ -120,7 +390,7 @@ main :: proc()
         return
     }
     defer os.close(handleRomFile)
-    nbRead, errRead := os.read(handleRomFile, memory[512:])
+    nbRead, errRead := os.read(handleRomFile, memory[0x200:])
     if errRead != os.ERROR_NONE
     {
         fmt.println("Could not read specified file")
