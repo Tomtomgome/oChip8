@@ -19,8 +19,30 @@ registerDelayTimer : byte
 registerPC : u16
 registerSP : u8
 
+// INPUT
+
 keyStates : [16]bool
 waitForKeyPressedRegister : i8 = -1
+
+update_input :: proc()
+{
+    keyStates[0x0] = rl.IsKeyDown(rl.KeyboardKey.ONE)
+    keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.TWO)
+    keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.THREE)
+    keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.FOUR)
+    keyStates[0x4] = rl.IsKeyDown(rl.KeyboardKey.A)
+    keyStates[0x5] = rl.IsKeyDown(rl.KeyboardKey.Z)
+    keyStates[0x6] = rl.IsKeyDown(rl.KeyboardKey.E)
+    keyStates[0x7] = rl.IsKeyDown(rl.KeyboardKey.R)
+    keyStates[0x8] = rl.IsKeyDown(rl.KeyboardKey.Q)
+    keyStates[0x9] = rl.IsKeyDown(rl.KeyboardKey.S)
+    keyStates[0xA] = rl.IsKeyDown(rl.KeyboardKey.D)
+    keyStates[0xB] = rl.IsKeyDown(rl.KeyboardKey.F)
+    keyStates[0xC] = rl.IsKeyDown(rl.KeyboardKey.W)
+    keyStates[0xD] = rl.IsKeyDown(rl.KeyboardKey.X)
+    keyStates[0xE] = rl.IsKeyDown(rl.KeyboardKey.C)
+    keyStates[0xF] = rl.IsKeyDown(rl.KeyboardKey.V)
+}
 
 // AUDIO
 SAMPLE_RATE :: 48000
