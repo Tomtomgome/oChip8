@@ -396,7 +396,7 @@ decode :: proc(i: Instruction)
 
 increment_programCounter :: proc()
 {
-    registerPC = registerPC + 1
+    registerPC = registerPC + 2
 }
 
 // Instruction set
