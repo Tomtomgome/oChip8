@@ -105,6 +105,7 @@ update_audio :: proc(on: bool)
 }
 
 // GRAPHICS
+TARGET_FPS :: 60
 SCREEN_WIDTH :: 64
 SCREEN_HEIGHT :: 32
 PIXELS_PER_PIXEL :: 16
@@ -114,6 +115,7 @@ screenPixels : [SCREEN_HEIGHT][SCREEN_WIDTH]bool
 init_graphics :: proc()
 {
     rl.InitWindow(SCREEN_WIDTH*PIXELS_PER_PIXEL, SCREEN_HEIGHT * PIXELS_PER_PIXEL, "oChip8 emulator")
+    rl.SetTargetFPS(TARGET_FPS)
 }
 
 deinit_graphics :: proc()
@@ -189,6 +191,7 @@ update_screen :: proc()
 
 // INTERPRETER
 DECODE_FREQUENCY :: 1000 // Hz
+INSTRUCTION_PER_FRAMES :: DECODE_FREQUENCY / TARGET_FPS
 
 init_interpreterFont :: proc()
 {
@@ -372,6 +375,7 @@ decode :: proc(i: Instruction)
             LD_VX_DT(i.ixkk.x)
         case 0x0A:
             LD_VX_K(i.ixkk.x)
+            return // Don't increment program counter
         case 0x15:
             LD_DT_VX(i.ixkk.x)
         case 0x18:
@@ -671,6 +675,41 @@ main :: proc()
 
     for !rl.WindowShouldClose()
     {
+        update_input()
+
+        if registerDelayTimer > 0
+        {
+            registerDelayTimer -= 1
+        }
+        if registerSoundTimer > 0
+        {
+            registerSoundTimer -= 1
+        }
+
+        for iCount in 0..<INSTRUCTION_PER_FRAMES
+        {
+            if waitForKeyPressedRegister >= 0
+            {
+                break;
+            }
+            i := fetch()
+            decode(i)
+        }
+
+        update_audio(registerSoundTimer > 0)
+
+        if waitForKeyPressedRegister <= 0
+        {
+            for key in 0x0..=0xF
+            {
+                if keyStates[key]
+                {
+                    registers[waitForKeyPressedRegister] = u8(key)
+                    waitForKeyPressedRegister = -1
+                    break;
+                }
+            }
+        }
         rl.BeginDrawing()
         rl.ClearBackground({0, 0, 0, 255})
         update_screen()
