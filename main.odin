@@ -154,7 +154,7 @@ set_screenByte :: proc(x, y: u8, b: byte)
 {
     x := x + 7
     b := b
-    for i in 0..< 7
+    for i in 0..=7
     {
         screenPixels[y][x] = b & 0x1 == 1
         if x == 0
@@ -248,23 +248,23 @@ init_interpreterFont :: proc()
 
 Instruction_nnn :: bit_field u16
 {
-    n0:  u8 | 4,
-    nnn: u16 | 12
+    nnn: u16 | 12,
+    n0:  u8 | 4
 }
 
 Instruction_xkk :: bit_field u16
 {
-    n0: u8 | 4,
+    kk: u8 | 8,
     x:  u8 | 4,
-    kk: u8 | 8
+    n0: u8 | 4
 }
 
 Instruction_xyn :: bit_field u16
 {
-    n0: u8 | 4,
-    x:  u8 | 4,
+    n:  u8 | 4,
     y:  u8 | 4,
-    n:  u8 | 4
+    x:  u8 | 4,
+    n0: u8 | 4
 }
 
 Instruction :: struct #raw_union
@@ -278,7 +278,7 @@ Instruction :: struct #raw_union
 fetch :: proc() -> (i: Instruction)
 {
     valid : bool
-    i.raw, valid = endian.get_u16(memory[registerPC:], .Little)
+    i.raw, valid = endian.get_u16(memory[registerPC:], .Big)
     if !valid
     {
         fmt.println("Warning : Could not fetch instruction properly")
@@ -302,7 +302,7 @@ decode :: proc(i: Instruction)
         }
         else
         {
-            // SYS_ADDR(u16(i)) ignored
+            SYS_ADDR(i.innn.nnn)
         }
     case 0x1:
         JP_ADDR(i.innn.nnn)
@@ -406,27 +406,32 @@ increment_programCounter :: proc()
 // Instruction set
 SYS_ADDR :: proc(addr: u16)
 {
+    fmt.println("SYS_ADDR :", addr)
     // Do nothing
 }
 
 CLS :: proc()
 {
+    fmt.println("CLS")
     clear_pixels()
 }
 
 RET :: proc()
 {
+    fmt.println("RET :", registerSP, registerPC)
     registerSP = registerSP - 1
     registerPC = stack[registerSP]
 }
 
 JP_ADDR :: proc(addr: u16)
 {
+    fmt.println("JP_ADDR :", addr)
     registerPC = addr
 }
 
 CALL_ADDR :: proc(addr: u16)
 {
+    fmt.println("CALL_ADDR :", addr)
     stack[registerSP] = registerPC
     registerSP = registerSP + 1
     registerPC = addr
@@ -434,6 +439,7 @@ CALL_ADDR :: proc(addr: u16)
 
 SE_VX_BYTE :: proc(vx: u8, b: byte)
 {
+    fmt.println("SE_VX_BYTE :", vx, b)
     if registers[vx] == b
     {
         increment_programCounter()
@@ -442,6 +448,7 @@ SE_VX_BYTE :: proc(vx: u8, b: byte)
 
 SNE_VX_BYTE :: proc(vx: u8, b: byte)
 {
+    fmt.println("SNE_VX_BYTE :", vx, b)
     if registers[vx] != b
     {
         increment_programCounter()
@@ -450,6 +457,7 @@ SNE_VX_BYTE :: proc(vx: u8, b: byte)
 
 SE_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("SE_VX_VY :", vx, vy)
     if registers[vx] == registers[vy]
     {
         increment_programCounter()
@@ -458,36 +466,43 @@ SE_VX_VY :: proc(vx, vy : u8)
 
 LD_VX_BYTE :: proc(vx: u8, b: byte)
 {
+    fmt.println("LD_VX_BYTE :", vx, b)
     registers[vx] = b
 }
 
 ADD_VX_BYTE :: proc(vx: u8, b: byte)
 {
+    fmt.println("ADD_VX_BYTE", vx, b)
     registers[vx] = registers[vx] + b
 }
 
 LD_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("LD_VX_VY :", vx, vy)
     registers[vx] = registers[vy]
 }
 
 OR_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("OR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] | registers[vy]
 }
 
 AND_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("AND_VX_VY :", vx, vy)
     registers[vx] = registers[vx] & registers[vy]
 }
 
 XOR_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("XOR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] ~ registers[vy]
 }
 
 ADD_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("ADD_VX_VY :", vx, vy)
     result : u16 = u16(registers[vx]) + u16(registers[vy])
     if result > 255
     {
@@ -502,30 +517,35 @@ ADD_VX_VY :: proc(vx, vy : u8)
 
 SUB_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("SUB_VX_VY :", vx, vy)
     registers[15] = 1 if registers[vx] > registers[vy] else 0
     registers[vx] = registers[vx] - registers[vy]
 }
 
 SHR_VX :: proc(vx: u8)
 {
+    fmt.println("SHR_VX", vx)
     registers[15] = 1 if registers[vx] & 0x01 == 1 else 0
     registers[vx] = registers[vx] >> 1
 }
 
 SUBN_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("SUBN_VX_VY :", vx, vy)
     registers[15] = 1 if registers[vy] > registers[vx] else 0
     registers[vx] = registers[vy] - registers[vx]
 }
 
 SHL_VX :: proc(vx: u8)
 {
+    fmt.println("SHL_VX :", vx)
     registers[15] = 1 if registers[vx] & 0x80 == 1 else 0
     registers[vx] = registers[vx] << 1
 }
 
 SNE_VX_VY :: proc(vx, vy : u8)
 {
+    fmt.println("SNE_VX_VY :", vx, vy)
     if registers[vx] != registers[vy]
     {
         increment_programCounter()
@@ -534,16 +554,19 @@ SNE_VX_VY :: proc(vx, vy : u8)
 
 LD_I_ADDR :: proc(addr: u16)
 {
+    fmt.println("LD_I_ADDR :", addr)
     registerI = addr
 }
 
 JP_V0_ADDR :: proc(addr: u16)
 {
+    fmt.println("JP_V0_ADDR", addr)
     registerPC = addr + u16(registers[0])
 }
 
 RND_VX_BYTE :: proc(vx: u8, b: byte)
 {
+    fmt.println("RND_VX_BYTE :", vx, b)
     randNum : u8
     nbRead := rand.read(slice.bytes_from_ptr(&randNum, 1))
     registers[vx] = randNum & b
@@ -551,20 +574,22 @@ RND_VX_BYTE :: proc(vx: u8, b: byte)
 
 DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 {
+    fmt.println("DRW_VX_VY_N :", vx, vy, n)
     registers[15] = 0
     for i in 0..<n
     {
-        coordY := vy + i
+        coordY := registers[vy] + i
         if coordY >= SCREEN_HEIGHT
         {
             coordY -= SCREEN_HEIGHT
         }
-        registers[15] = 1 if set_byte(vx, vy + i, memory[registerI + u16(i)]) else 0
+        registers[15] = 1 if set_byte(registers[vx], coordY, memory[registerI + u16(i)]) else 0
     }
 }
 
 SKP_VX :: proc(vx: u8)
 {
+    fmt.println("SKP_VX :", vx)
     if keyStates[registers[vx]]
     {
         increment_programCounter()
@@ -573,6 +598,7 @@ SKP_VX :: proc(vx: u8)
 
 SKNP_VX :: proc(vx: u8)
 {
+    fmt.println("SKNP_VX :", vx)
     if !keyStates[registers[vx]]
     {
         increment_programCounter()
@@ -581,36 +607,43 @@ SKNP_VX :: proc(vx: u8)
 
 LD_VX_DT :: proc(vx: u8)
 {
+    fmt.println("LD_VX_DT :", vx)
     registers[vx] = registerDelayTimer
 }
 
 LD_VX_K :: proc(vx: u8)
 {
+    fmt.println("LD_VX_K :", vx)
     waitForKeyPressedRegister = i8(vx)
 }
 
 LD_DT_VX :: proc(vx: u8)
 {
+    fmt.println("LD_DT_VX :", vx)
     registerDelayTimer = registers[vx]
 }
 
 LD_ST_VX :: proc(vx: u8)
 {
+    fmt.println("LD_ST_VX :", vx)
     registerSP = registers[vx]
 }
 
 ADD_I_VX :: proc(vx: u8)
 {
+    fmt.println("ADD_I_VX :", vx)
     registerI = registerI + u16(registers[vx])
 }
 
 LD_F_VX :: proc(vx: u8)
 {
+    fmt.println("LD_F_VX :", vx)
     registerI = u16(registers[vx] * 5)
 }
 
 LD_B_VX :: proc(vx: u8)
 {
+    fmt.println("LD_B_VX :", vx)
     vxValue := registers[vx]
     memory[registerI] = vx % 10
     memory[registerI + 1] = (vx / 10) % 10
@@ -619,6 +652,7 @@ LD_B_VX :: proc(vx: u8)
 
 LD_I_VX :: proc(vx: u8)
 {
+    fmt.println("LD_I_VX :", vx)
     for i in 0..=vx
     {
         memory[registerI + u16(i)] = registers[i]
@@ -627,6 +661,7 @@ LD_I_VX :: proc(vx: u8)
 
 LD_VX_I :: proc(vx: u8)
 {
+    fmt.println("LD_VX_I :", vx)
     for i in 0..=vx
     {
         registers[i] = memory[registerI + u16(i)]
@@ -672,6 +707,9 @@ main :: proc()
     }
 
     init_interpreterFont()
+    registerPC = 0x200
+
+    fmt.println(memory)
 
     for !rl.WindowShouldClose()
     {
