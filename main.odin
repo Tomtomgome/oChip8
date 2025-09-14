@@ -698,7 +698,7 @@ main :: proc()
 
         update_audio(registerSoundTimer > 0)
 
-        if waitForKeyPressedRegister <= 0
+        if waitForKeyPressedRegister >= 0
         {
             for key in 0x0..=0xF
             {
