@@ -109,29 +109,17 @@ clear_pixels :: proc()
 
 get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
 {
-    lx := x
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
-    screenByte <<= 1
-    lx += 1
-    screenByte |= 1 if screenPixels[y][lx] else 0
+    x := x
+    for i in 0..<7
+    {
+        screenByte |= 1 if screenPixels[y][x] else 0
+        screenByte <<= 1
+        x += 1
+        if x >= SCREEN_WIDTH
+        {
+            x = 0
+        }
+    }
     return
 }
 
@@ -139,28 +127,16 @@ set_screenByte :: proc(x, y: u8, b: byte)
 {
     x := x + 7
     b := b
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
-    x -= 1
-    b >>= 1
-    screenPixels[y][x] = b & 0x1 == 1
+    for i in 0..< 7
+    {
+        screenPixels[y][x] = b & 0x1 == 1
+        if x == 0
+        {
+            x = SCREEN_WIDTH
+        }
+        x -= 1
+        b >>= 1
+    }
 }
 
 set_byte :: proc(x, y: u8, b: byte) -> (collision: bool)
@@ -370,6 +346,11 @@ DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
     registers[15] = 0
     for i in 0..<n
     {
+        coordY := vy + i
+        if coordY >= SCREEN_HEIGHT
+        {
+            coordY -= SCREEN_HEIGHT
+        }
         registers[15] = 1 if set_byte(vx, vy + i, memory[registerI + u16(i)]) else 0
     }
 }
