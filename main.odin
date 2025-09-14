@@ -243,29 +243,155 @@ init_interpreterFont :: proc()
 
 }
 
-Instruction :: bit_field u16
+Instruction_nnn :: bit_field u16
 {
-    n1: u8 | 4,
-    n2: u8 | 4,
-    n3: u8 | 4,
-    n4: u8 | 4
+    n0:  u8 | 4,
+    nnn: u16 | 12
+}
+
+Instruction_xkk :: bit_field u16
+{
+    n0: u8 | 4,
+    x:  u8 | 4,
+    kk: u8 | 8
+}
+
+Instruction_xyn :: bit_field u16
+{
+    n0: u8 | 4,
+    x:  u8 | 4,
+    y:  u8 | 4,
+    n:  u8 | 4
+}
+
+Instruction :: struct #raw_union
+{
+    raw: u16,
+    innn: Instruction_nnn,
+    ixkk: Instruction_xkk,
+    ixyn: Instruction_xyn
 }
 
 fetch :: proc() -> (i: Instruction)
 {
     valid : bool
-    res : u16
-    res, valid = endian.get_u16(memory[registerPC:], .Little)
+    i.raw, valid = endian.get_u16(memory[registerPC:], .Little)
     if !valid
     {
         fmt.println("Warning : Could not fetch instruction properly")
     }
-    i = Instruction(res)
     return
 }
 
 decode :: proc(i: Instruction)
 {
+    switch i.innn.n0
+    {
+    case 0x0:
+        if i.raw == 0x00E0
+        {
+            CLS()
+        }
+        else if i.raw == 0x00EE
+        {
+            RET()
+            return // Dont increment program counter
+        }
+        else
+        {
+            // SYS_ADDR(u16(i)) ignored
+        }
+    case 0x1:
+        JP_ADDR(i.innn.nnn)
+        return // Don't increment program counter
+    case 0x2:
+        CALL_ADDR(i.innn.nnn)
+        return // Don't increment program counter
+    case 0x3:
+        SE_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+    case 0x4:
+        SNE_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+    case 0x5:
+        SE_VX_VY(i.ixyn.x, i.ixyn.y)
+    case 0x6:
+        LD_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+    case 0x7:
+        ADD_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+    case 0x8:
+        switch i.ixyn.n
+        {
+        case 0x0:
+            LD_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x1:
+            OR_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x2:
+            AND_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x3:
+            XOR_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x4:
+            ADD_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x5:
+            SUB_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0x6:
+            SHR_VX(i.ixyn.x)
+        case 0x7:
+            SUBN_VX_VY(i.ixyn.x, i.ixyn.y)
+        case 0xE:
+            SHL_VX(i.ixyn.x)
+        case:
+            fmt.println("Unknowed instruction !")
+        }
+    case 0x9:
+        SNE_VX_VY(i.ixyn.x, i.ixyn.y)
+    case 0xA:
+        LD_I_ADDR(i.innn.nnn)
+    case 0xB:
+        JP_V0_ADDR(i.innn.nnn)
+        return // Don't increment program counter
+    case 0xC:
+        RND_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+    case 0xD:
+        DRW_VX_VY_N(i.ixyn.x, i.ixyn.y, i.ixyn.n)
+    case 0xE:
+        if i.ixkk.kk == 0x9E
+        {
+            SKP_VX(i.ixkk.x)
+        }
+        else if i.ixkk.kk == 0xA1
+        {
+            SKNP_VX(i.ixkk.x)
+        }
+        else
+        {
+            fmt.println("Unknowed instruction !")
+        }
+    case 0xF:
+        switch i.ixkk.kk
+        {
+        case 0x07:
+            LD_VX_DT(i.ixkk.x)
+        case 0x0A:
+            LD_VX_K(i.ixkk.x)
+        case 0x15:
+            LD_DT_VX(i.ixkk.x)
+        case 0x18:
+            LD_ST_VX(i.ixkk.x)
+        case 0x1E:
+            ADD_I_VX(i.ixkk.x)
+        case 0x29:
+            LD_F_VX(i.ixkk.x)
+        case 0x33:
+            LD_B_VX(i.ixkk.x)
+        case 0x55:
+            LD_I_VX(i.ixkk.x)
+        case 0x65:
+            LD_VX_I(i.ixkk.x)
+        case:
+            fmt.println("Unknowed instruction !")
+        }
+    }
+    increment_programCounter()
+    return
 }
 
 increment_programCounter :: proc()
