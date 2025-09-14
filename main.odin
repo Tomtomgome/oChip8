@@ -19,6 +19,9 @@ registerDelayTimer : byte
 registerPC : u16
 registerSP : u8
 
+keyStates : [16]bool
+waitForKeyPressedRegister : i8 = -1
+
 // AUDIO
 SAMPLE_RATE :: 48000
 SAMPLE_SIZE :: 32
@@ -164,6 +167,59 @@ update_screen :: proc()
 
 // INTERPRETER
 DECODE_FREQUENCY :: 1000 // Hz
+
+init_interpreterFont :: proc()
+{
+    spriteNumber := 0
+    sprite := slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F0909090F0 // 0
+    spriteNumber = 1
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x0000007020206020 // 1
+    spriteNumber = 2
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F080F010F0 // 2
+    spriteNumber = 3
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F010F010F0 // 3
+    spriteNumber = 4
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x0000001010F09090 // 4
+    spriteNumber = 5
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F010F080F0 // 5
+    spriteNumber = 6
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F090F080F0 // 6
+    spriteNumber = 7
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x00000040402010F0 // 7
+    spriteNumber = 8
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F090F090F0 // 8
+    spriteNumber = 9
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F010F090F0 // 9
+    spriteNumber = 10
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x0000009090F090F0 // A
+    spriteNumber = 11
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000E090E090E0 // B
+    spriteNumber = 12
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F0808080F0 // C
+    spriteNumber = 13
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000E0909090E0 // D
+    spriteNumber = 14
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x000000F080F080F0 // E
+    spriteNumber = 15
+    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
+    sprite[0] = 0x0000008080F080F0 // F
+
+}
 
 Instruction :: bit_field u16
 {
@@ -355,7 +411,75 @@ DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
     }
 }
 
+SKP_VX :: proc(vx: u8)
+{
+    if keyStates[registers[vx]]
+    {
+        increment_programCounter()
+    }
+}
 
+SKNP_VX :: proc(vx: u8)
+{
+    if !keyStates[registers[vx]]
+    {
+        increment_programCounter()
+    }
+}
+
+LD_VX_DT :: proc(vx: u8)
+{
+    registers[vx] = registerDelayTimer
+}
+
+LD_VX_K :: proc(vx: u8)
+{
+    waitForKeyPressedRegister = i8(vx)
+}
+
+LD_DT_VX :: proc(vx: u8)
+{
+    registerDelayTimer = registers[vx]
+}
+
+LD_ST_VX :: proc(vx: u8)
+{
+    registerSP = registers[vx]
+}
+
+ADD_I_VX :: proc(vx: u8)
+{
+    registerI = registerI + u16(registers[vx])
+}
+
+LD_F_VX :: proc(vx: u8)
+{
+    registerI = u16(registers[vx] * 5)
+}
+
+LD_B_VX :: proc(vx: u8)
+{
+    vxValue := registers[vx]
+    memory[registerI] = vx % 10
+    memory[registerI + 1] = (vx / 10) % 10
+    memory[registerI + 2] = vx / 100
+}
+
+LD_I_VX :: proc(vx: u8)
+{
+    for i in 0..=vx
+    {
+        memory[registerI + u16(i)] = registers[i]
+    }
+}
+
+LD_VX_I :: proc(vx: u8)
+{
+    for i in 0..=vx
+    {
+        registers[i] = memory[registerI + u16(i)]
+    }
+}
 
 main :: proc()
 {
@@ -394,6 +518,8 @@ main :: proc()
             }
         }
     }
+
+    init_interpreterFont()
 
     for !rl.WindowShouldClose()
     {
