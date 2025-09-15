@@ -152,17 +152,14 @@ get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
 
 set_screenByte :: proc(x, y: u8, b: byte)
 {
-    x := x + 7
+    x := x
     b := b
     for i in 0..=7
     {
-        screenPixels[y][x] = b & 0x1 == 1
-        if x == 0
-        {
-            x = SCREEN_WIDTH
-        }
-        x -= 1
-        b >>= 1
+        screenPixels[y][x] = b & 0b10000000 == 0b10000000
+        x += 1
+        x %= SCREEN_WIDTH
+        b <<= 1
     }
 }
 
@@ -298,7 +295,6 @@ decode :: proc(i: Instruction)
         else if i.raw == 0x00EE
         {
             RET()
-            return // Dont increment program counter
         }
         else
         {
