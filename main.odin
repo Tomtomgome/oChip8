@@ -137,15 +137,12 @@ clear_pixels :: proc()
 get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
 {
     x := x
-    for i in 0..<7
+    for i in 0..=7
     {
-        screenByte |= 1 if screenPixels[y][x] else 0
         screenByte <<= 1
+        screenByte |= 1 if screenPixels[y][x] else 0
         x += 1
-        if x >= SCREEN_WIDTH
-        {
-            x = 0
-        }
+        x %= SCREEN_WIDTH
     }
     return
 }
@@ -689,7 +686,7 @@ main :: proc()
     init_audio()
     defer deinit_audio()
 
-    update_audio(true)
+    update_audio(false)
 
     for y in 0..<SCREEN_HEIGHT
     {
