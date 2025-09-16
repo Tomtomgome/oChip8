@@ -505,7 +505,7 @@ ADD_VX_VY :: proc(vx, vy : u8)
     {
         registers[15] = 0
     }
-    registers[vx] = u8(result & 0x0F)
+    registers[vx] = u8(result & 0xFF)
 }
 
 SUB_VX_VY :: proc(vx, vy : u8)
@@ -638,9 +638,11 @@ LD_B_VX :: proc(vx: u8)
 {
     fmt.println("LD_B_VX :", vx)
     vxValue := registers[vx]
-    memory[registerI] = vx % 10
-    memory[registerI + 1] = (vx / 10) % 10
-    memory[registerI + 2] = vx / 100
+    memory[registerI + 2] = vxValue % 10
+    vxValue /= 10
+    memory[registerI + 1] = vxValue % 10
+    vxValue /= 10
+    memory[registerI] = vxValue % 10
 }
 
 LD_I_VX :: proc(vx: u8)
@@ -701,8 +703,6 @@ main :: proc()
 
     init_interpreterFont()
     registerPC = 0x200
-
-    fmt.println(memory)
 
     for !rl.WindowShouldClose()
     {
