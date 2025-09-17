@@ -264,9 +264,9 @@ Instruction_xyn :: bit_field u16
 Instruction :: struct #raw_union
 {
     raw: u16,
-    innn: Instruction_nnn,
-    ixkk: Instruction_xkk,
-    ixyn: Instruction_xyn
+    using innn: Instruction_nnn,
+    using ixkk: Instruction_xkk,
+    using ixyn: Instruction_xyn
 }
 
 fetch :: proc() -> (i: Instruction)
@@ -295,94 +295,94 @@ decode :: proc(i: Instruction)
         }
         else
         {
-            SYS_ADDR(i.innn.nnn)
+            SYS_ADDR(i.nnn)
         }
     case 0x1:
-        JP_ADDR(i.innn.nnn)
+        JP_ADDR(i.nnn)
         return // Don't increment program counter
     case 0x2:
-        CALL_ADDR(i.innn.nnn)
+        CALL_ADDR(i.nnn)
         return // Don't increment program counter
     case 0x3:
-        SE_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+        SE_VX_BYTE(i.x, i.kk)
     case 0x4:
-        SNE_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+        SNE_VX_BYTE(i.x, i.kk)
     case 0x5:
-        SE_VX_VY(i.ixyn.x, i.ixyn.y)
+        SE_VX_VY(i.x, i.y)
     case 0x6:
-        LD_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+        LD_VX_BYTE(i.x, i.kk)
     case 0x7:
-        ADD_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+        ADD_VX_BYTE(i.x, i.kk)
     case 0x8:
-        switch i.ixyn.n
+        switch i.n
         {
         case 0x0:
-            LD_VX_VY(i.ixyn.x, i.ixyn.y)
+            LD_VX_VY(i.x, i.y)
         case 0x1:
-            OR_VX_VY(i.ixyn.x, i.ixyn.y)
+            OR_VX_VY(i.x, i.y)
         case 0x2:
-            AND_VX_VY(i.ixyn.x, i.ixyn.y)
+            AND_VX_VY(i.x, i.y)
         case 0x3:
-            XOR_VX_VY(i.ixyn.x, i.ixyn.y)
+            XOR_VX_VY(i.x, i.y)
         case 0x4:
-            ADD_VX_VY(i.ixyn.x, i.ixyn.y)
+            ADD_VX_VY(i.x, i.y)
         case 0x5:
-            SUB_VX_VY(i.ixyn.x, i.ixyn.y)
+            SUB_VX_VY(i.x, i.y)
         case 0x6:
-            SHR_VX(i.ixyn.x)
+            SHR_VX(i.x)
         case 0x7:
-            SUBN_VX_VY(i.ixyn.x, i.ixyn.y)
+            SUBN_VX_VY(i.x, i.y)
         case 0xE:
-            SHL_VX(i.ixyn.x)
+            SHL_VX(i.x)
         case:
             fmt.println("Unknowed instruction !")
         }
     case 0x9:
-        SNE_VX_VY(i.ixyn.x, i.ixyn.y)
+        SNE_VX_VY(i.x, i.y)
     case 0xA:
-        LD_I_ADDR(i.innn.nnn)
+        LD_I_ADDR(i.nnn)
     case 0xB:
-        JP_V0_ADDR(i.innn.nnn)
+        JP_V0_ADDR(i.nnn)
         return // Don't increment program counter
     case 0xC:
-        RND_VX_BYTE(i.ixkk.x, i.ixkk.kk)
+        RND_VX_BYTE(i.x, i.kk)
     case 0xD:
-        DRW_VX_VY_N(i.ixyn.x, i.ixyn.y, i.ixyn.n)
+        DRW_VX_VY_N(i.x, i.y, i.n)
     case 0xE:
-        if i.ixkk.kk == 0x9E
+        if i.kk == 0x9E
         {
-            SKP_VX(i.ixkk.x)
+            SKP_VX(i.x)
         }
-        else if i.ixkk.kk == 0xA1
+        else if i.kk == 0xA1
         {
-            SKNP_VX(i.ixkk.x)
+            SKNP_VX(i.x)
         }
         else
         {
             fmt.println("Unknowed instruction !")
         }
     case 0xF:
-        switch i.ixkk.kk
+        switch i.kk
         {
         case 0x07:
-            LD_VX_DT(i.ixkk.x)
+            LD_VX_DT(i.x)
         case 0x0A:
-            LD_VX_K(i.ixkk.x)
+            LD_VX_K(i.x)
             return // Don't increment program counter
         case 0x15:
-            LD_DT_VX(i.ixkk.x)
+            LD_DT_VX(i.x)
         case 0x18:
-            LD_ST_VX(i.ixkk.x)
+            LD_ST_VX(i.x)
         case 0x1E:
-            ADD_I_VX(i.ixkk.x)
+            ADD_I_VX(i.x)
         case 0x29:
-            LD_F_VX(i.ixkk.x)
+            LD_F_VX(i.x)
         case 0x33:
-            LD_B_VX(i.ixkk.x)
+            LD_B_VX(i.x)
         case 0x55:
-            LD_I_VX(i.ixkk.x)
+            LD_I_VX(i.x)
         case 0x65:
-            LD_VX_I(i.ixkk.x)
+            LD_VX_I(i.x)
         case:
             fmt.println("Unknowed instruction !")
         }
@@ -497,22 +497,16 @@ ADD_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("ADD_VX_VY :", vx, vy)
     result : u16 = u16(registers[vx]) + u16(registers[vy])
-    if result > 255
-    {
-        registers[15] = 1
-    }
-    else
-    {
-        registers[15] = 0
-    }
-    registers[vx] = u8(result & 0xFF)
+    registers[vx] = u8(result)
+    registers[0xF] = 1 if result > 255 else 0
 }
 
 SUB_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("SUB_VX_VY :", vx, vy)
-    registers[15] = 1 if registers[vx] > registers[vy] else 0
-    registers[vx] = registers[vx] - registers[vy]
+    result : i16 = i16(registers[vx]) - i16(registers[vy])
+    registers[vx] = u8(result)
+    registers[0xF] = 1 if result > 0 else 0
 }
 
 SHR_VX :: proc(vx: u8)
