@@ -504,30 +504,33 @@ ADD_VX_VY :: proc(vx, vy : u8)
 SUB_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("SUB_VX_VY :", vx, vy)
-    result : i16 = i16(registers[vx]) - i16(registers[vy])
-    registers[vx] = u8(result)
-    registers[0xF] = 1 if result > 0 else 0
+    flag := registers[vx] >= registers[vy]
+    registers[vx] = registers[vx] - registers[vy]
+    registers[0xF] = 1 if flag else 0
 }
 
 SHR_VX :: proc(vx: u8)
 {
     fmt.println("SHR_VX", vx)
-    registers[15] = 1 if registers[vx] & 0x01 == 1 else 0
+    flag := registers[vx] & 0x01 == 1
     registers[vx] = registers[vx] >> 1
+    registers[0xF] = 1 if flag else 0
 }
 
 SUBN_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("SUBN_VX_VY :", vx, vy)
-    registers[15] = 1 if registers[vy] > registers[vx] else 0
+    flag := registers[vy] >= registers[vx]
     registers[vx] = registers[vy] - registers[vx]
+    registers[0xF] = 1 if flag else 0
 }
 
 SHL_VX :: proc(vx: u8)
 {
     fmt.println("SHL_VX :", vx)
-    registers[15] = 1 if registers[vx] & 0x80 == 1 else 0
+    flag := registers[vx] & 0x80 == 1
     registers[vx] = registers[vx] << 1
+    registers[0xF] = 1 if flag else 0
 }
 
 SNE_VX_VY :: proc(vx, vy : u8)
@@ -562,7 +565,7 @@ RND_VX_BYTE :: proc(vx: u8, b: byte)
 DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 {
     fmt.println("DRW_VX_VY_N :", vx, vy, n)
-    registers[15] = 0
+    registers[0xF] = 0
     for i in 0..<n
     {
         coordY := registers[vy] + i
