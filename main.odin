@@ -159,7 +159,6 @@ set_screenByte :: proc(x, y: u8, b: byte)
         if x >= SCREEN_WIDTH
         {
             break
-            //x = SCREEN_WIDTH -1
         }
         screenPixels[y][x] = b & 0b10000000 == 0b10000000
         x += 1
@@ -731,20 +730,18 @@ main :: proc()
 
         for iCount in 0..<INSTRUCTION_PER_FRAMES
         {
-            if waitForKeyPressedRegister >= 0
-            {
-                break;
-            }
             i := fetch()
             decode(i)
-            if spriteWasDrawn
+            if spriteWasDrawn || waitForKeyPressedRegister >= 0
             {
                 break
             }
         }
-        spriteWasDrawn = false
+        if spriteWasDrawn
+        {
+            spriteWasDrawn = false
+        }
 
-        update_audio(registerSoundTimer > 0)
 
         if waitForKeyPressedRegister >= 0
         {
@@ -752,12 +749,16 @@ main :: proc()
             {
                 if keyStates[key]
                 {
+                    fmt.println("FOUND KEY !")
                     registers[waitForKeyPressedRegister] = u8(key)
                     waitForKeyPressedRegister = -1
                     break;
                 }
             }
         }
+
+        update_audio(registerSoundTimer > 0)
+
         rl.BeginDrawing()
         rl.ClearBackground({0, 0, 0, 255})
         update_screen()
