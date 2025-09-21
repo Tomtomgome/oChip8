@@ -26,22 +26,22 @@ waitForKeyPressedRegister : i8 = -1
 
 update_input :: proc()
 {
-    keyStates[0x0] = rl.IsKeyDown(rl.KeyboardKey.ONE)
-    keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.TWO)
-    keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.THREE)
-    keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.FOUR)
-    keyStates[0x4] = rl.IsKeyDown(rl.KeyboardKey.A)
-    keyStates[0x5] = rl.IsKeyDown(rl.KeyboardKey.Z)
-    keyStates[0x6] = rl.IsKeyDown(rl.KeyboardKey.E)
-    keyStates[0x7] = rl.IsKeyDown(rl.KeyboardKey.R)
-    keyStates[0x8] = rl.IsKeyDown(rl.KeyboardKey.Q)
-    keyStates[0x9] = rl.IsKeyDown(rl.KeyboardKey.S)
-    keyStates[0xA] = rl.IsKeyDown(rl.KeyboardKey.D)
-    keyStates[0xB] = rl.IsKeyDown(rl.KeyboardKey.F)
-    keyStates[0xC] = rl.IsKeyDown(rl.KeyboardKey.W)
-    keyStates[0xD] = rl.IsKeyDown(rl.KeyboardKey.X)
-    keyStates[0xE] = rl.IsKeyDown(rl.KeyboardKey.C)
-    keyStates[0xF] = rl.IsKeyDown(rl.KeyboardKey.V)
+    keyStates[0x0] = rl.IsKeyDown(rl.KeyboardKey.ONE)   // 1
+    keyStates[0x4] = rl.IsKeyDown(rl.KeyboardKey.TWO)   // 2
+    keyStates[0x8] = rl.IsKeyDown(rl.KeyboardKey.THREE) // 3
+    keyStates[0xC] = rl.IsKeyDown(rl.KeyboardKey.FOUR)  // C
+    keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.Q)     // 4
+    keyStates[0x5] = rl.IsKeyDown(rl.KeyboardKey.W)     // 5
+    keyStates[0x9] = rl.IsKeyDown(rl.KeyboardKey.E)     // 6
+    keyStates[0xD] = rl.IsKeyDown(rl.KeyboardKey.R)     // D
+    keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.A)     // 7
+    keyStates[0x6] = rl.IsKeyDown(rl.KeyboardKey.S)     // 8
+    keyStates[0xA] = rl.IsKeyDown(rl.KeyboardKey.D)     // 9
+    keyStates[0xE] = rl.IsKeyDown(rl.KeyboardKey.F)     // E
+    keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.Z)     // A
+    keyStates[0x7] = rl.IsKeyDown(rl.KeyboardKey.X)     // 0
+    keyStates[0xB] = rl.IsKeyDown(rl.KeyboardKey.C)     // B
+    keyStates[0xF] = rl.IsKeyDown(rl.KeyboardKey.V)     // F
 }
 
 // AUDIO
@@ -136,7 +136,7 @@ clear_pixels :: proc()
 
 get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
 {
-    x := x
+    x := x % SCREEN_WIDTH
     for i in 0..=7
     {
         screenByte <<= 1
@@ -153,9 +153,9 @@ set_screenByte :: proc(x, y: u8, b: byte)
     b := b
     for i in 0..=7
     {
+        x %= SCREEN_WIDTH
         screenPixels[y][x] = b & 0b10000000 == 0b10000000
         x += 1
-        x %= SCREEN_WIDTH
         b <<= 1
     }
 }
@@ -329,11 +329,11 @@ decode :: proc(i: Instruction)
         case 0x5:
             SUB_VX_VY(i.x, i.y)
         case 0x6:
-            SHR_VX(i.x)
+            SHR_VX_VY(i.x, i.y)
         case 0x7:
             SUBN_VX_VY(i.x, i.y)
         case 0xE:
-            SHL_VX(i.x)
+            SHL_VX_VY(i.x, i.y)
         case:
             fmt.println("Unknowed instruction !")
         }
@@ -509,11 +509,11 @@ SUB_VX_VY :: proc(vx, vy : u8)
     registers[0xF] = 1 if flag else 0
 }
 
-SHR_VX :: proc(vx: u8)
+SHR_VX_VY :: proc(vx, vy: u8)
 {
     fmt.println("SHR_VX", vx)
-    flag := registers[vx] & 0x01 == 1
-    registers[vx] = registers[vx] >> 1
+    flag := registers[vy] & 0x01 == 1
+    registers[vx] = registers[vy] >> 1
     registers[0xF] = 1 if flag else 0
 }
 
@@ -525,11 +525,11 @@ SUBN_VX_VY :: proc(vx, vy : u8)
     registers[0xF] = 1 if flag else 0
 }
 
-SHL_VX :: proc(vx: u8)
+SHL_VX_VY :: proc(vx, vy: u8)
 {
     fmt.println("SHL_VX :", vx)
-    flag := registers[vx] & 0x80 == 1
-    registers[vx] = registers[vx] << 1
+    flag := (registers[vy] & 0x80) == 0x80
+    registers[vx] = registers[vy] << 1
     registers[0xF] = 1 if flag else 0
 }
 
@@ -566,15 +566,14 @@ DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 {
     fmt.println("DRW_VX_VY_N :", vx, vy, n)
     registers[0xF] = 0
+    collision := false
     for i in 0..<n
     {
         coordY := registers[vy] + i
-        if coordY >= SCREEN_HEIGHT
-        {
-            coordY -= SCREEN_HEIGHT
-        }
-        registers[15] = 1 if set_byte(registers[vx], coordY, memory[registerI + u16(i)]) else 0
+        coordY %= SCREEN_HEIGHT
+        collision |= set_byte(registers[vx], coordY, memory[registerI + u16(i)])
     }
+    registers[0xF] = 1 if collision else 0
 }
 
 SKP_VX :: proc(vx: u8)
@@ -647,7 +646,8 @@ LD_I_VX :: proc(vx: u8)
     fmt.println("LD_I_VX :", vx)
     for i in 0..=vx
     {
-        memory[registerI + u16(i)] = registers[i]
+        memory[registerI] = registers[i]
+        registerI += 1
     }
 }
 
@@ -656,7 +656,8 @@ LD_VX_I :: proc(vx: u8)
     fmt.println("LD_VX_I :", vx)
     for i in 0..=vx
     {
-        registers[i] = memory[registerI + u16(i)]
+        registers[i] = memory[registerI]
+        registerI += 1
     }
 }
 
