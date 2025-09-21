@@ -26,20 +26,20 @@ waitForKeyPressedRegister : i8 = -1
 
 update_input :: proc()
 {
-    keyStates[0x0] = rl.IsKeyDown(rl.KeyboardKey.ONE)   // 1
-    keyStates[0x4] = rl.IsKeyDown(rl.KeyboardKey.TWO)   // 2
-    keyStates[0x8] = rl.IsKeyDown(rl.KeyboardKey.THREE) // 3
+    keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.ONE)   // 1
+    keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.TWO)   // 2
+    keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.THREE) // 3
     keyStates[0xC] = rl.IsKeyDown(rl.KeyboardKey.FOUR)  // C
-    keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.Q)     // 4
+    keyStates[0x4] = rl.IsKeyDown(rl.KeyboardKey.Q)     // 4
     keyStates[0x5] = rl.IsKeyDown(rl.KeyboardKey.W)     // 5
-    keyStates[0x9] = rl.IsKeyDown(rl.KeyboardKey.E)     // 6
+    keyStates[0x6] = rl.IsKeyDown(rl.KeyboardKey.E)     // 6
     keyStates[0xD] = rl.IsKeyDown(rl.KeyboardKey.R)     // D
-    keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.A)     // 7
-    keyStates[0x6] = rl.IsKeyDown(rl.KeyboardKey.S)     // 8
-    keyStates[0xA] = rl.IsKeyDown(rl.KeyboardKey.D)     // 9
+    keyStates[0x7] = rl.IsKeyDown(rl.KeyboardKey.A)     // 7
+    keyStates[0x8] = rl.IsKeyDown(rl.KeyboardKey.S)     // 8
+    keyStates[0x9] = rl.IsKeyDown(rl.KeyboardKey.D)     // 9
     keyStates[0xE] = rl.IsKeyDown(rl.KeyboardKey.F)     // E
-    keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.Z)     // A
-    keyStates[0x7] = rl.IsKeyDown(rl.KeyboardKey.X)     // 0
+    keyStates[0xA] = rl.IsKeyDown(rl.KeyboardKey.Z)     // A
+    keyStates[0x0] = rl.IsKeyDown(rl.KeyboardKey.X)     // 0
     keyStates[0xB] = rl.IsKeyDown(rl.KeyboardKey.C)     // B
     keyStates[0xF] = rl.IsKeyDown(rl.KeyboardKey.V)     // F
 }
@@ -136,13 +136,16 @@ clear_pixels :: proc()
 
 get_screenByte :: proc(x, y: u8) -> (screenByte: byte)
 {
-    x := x % SCREEN_WIDTH
+    x := x
     for i in 0..=7
     {
+        if x >= SCREEN_WIDTH
+        {
+            x = SCREEN_WIDTH -1
+        }
         screenByte <<= 1
         screenByte |= 1 if screenPixels[y][x] else 0
         x += 1
-        x %= SCREEN_WIDTH
     }
     return
 }
@@ -153,7 +156,11 @@ set_screenByte :: proc(x, y: u8, b: byte)
     b := b
     for i in 0..=7
     {
-        x %= SCREEN_WIDTH
+        if x >= SCREEN_WIDTH
+        {
+            break
+            //x = SCREEN_WIDTH -1
+        }
         screenPixels[y][x] = b & 0b10000000 == 0b10000000
         x += 1
         b <<= 1
@@ -479,18 +486,21 @@ OR_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("OR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] | registers[vy]
+    registers[0xF] = 0
 }
 
 AND_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("AND_VX_VY :", vx, vy)
     registers[vx] = registers[vx] & registers[vy]
+    registers[0xF] = 0
 }
 
 XOR_VX_VY :: proc(vx, vy : u8)
 {
     fmt.println("XOR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] ~ registers[vy]
+    registers[0xF] = 0
 }
 
 ADD_VX_VY :: proc(vx, vy : u8)
@@ -562,18 +572,22 @@ RND_VX_BYTE :: proc(vx: u8, b: byte)
     registers[vx] = randNum & b
 }
 
+spriteWasDrawn := false
 DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 {
     fmt.println("DRW_VX_VY_N :", vx, vy, n)
     registers[0xF] = 0
     collision := false
+    coordY := registers[vy] % SCREEN_HEIGHT
+    coordX := registers[vx] % SCREEN_WIDTH
+    n := min(n, SCREEN_HEIGHT - coordY)
     for i in 0..<n
     {
-        coordY := registers[vy] + i
-        coordY %= SCREEN_HEIGHT
-        collision |= set_byte(registers[vx], coordY, memory[registerI + u16(i)])
+        collision |= set_byte(coordX, coordY, memory[registerI + u16(i)])
+        coordY += 1
     }
     registers[0xF] = 1 if collision else 0
+    spriteWasDrawn = true
 }
 
 SKP_VX :: proc(vx: u8)
@@ -723,7 +737,12 @@ main :: proc()
             }
             i := fetch()
             decode(i)
+            if spriteWasDrawn
+            {
+                break
+            }
         }
+        spriteWasDrawn = false
 
         update_audio(registerSoundTimer > 0)
 
