@@ -22,6 +22,7 @@ registerSP : u8
 // INPUT
 
 keyStates : [16]bool
+latched : [16]bool
 waitForKeyPressedRegister : i8 = -1
 
 update_input :: proc()
@@ -616,6 +617,7 @@ LD_VX_K :: proc(vx: u8)
 {
     fmt.println("LD_VX_K :", vx)
     waitForKeyPressedRegister = i8(vx)
+    latched = {}
 }
 
 LD_DT_VX :: proc(vx: u8)
@@ -746,13 +748,13 @@ main :: proc()
         {
             for key in 0x0..=0xF
             {
-                if keyStates[key]
+                if latched[key] && !keyStates[key]
                 {
-                    fmt.println("FOUND KEY !")
                     registers[waitForKeyPressedRegister] = u8(key)
                     waitForKeyPressedRegister = -1
-                    break;
+                    break
                 }
+                latched[key] = keyStates[key]
             }
         }
 
