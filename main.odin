@@ -374,7 +374,6 @@ decode :: proc(i: Instruction)
             LD_VX_DT(i.x)
         case 0x0A:
             LD_VX_K(i.x)
-            return // Don't increment program counter
         case 0x15:
             LD_DT_VX(i.x)
         case 0x18:
@@ -628,7 +627,7 @@ LD_DT_VX :: proc(vx: u8)
 LD_ST_VX :: proc(vx: u8)
 {
     fmt.println("LD_ST_VX :", vx)
-    registerSP = registers[vx]
+    registerSoundTimer = registers[vx]
 }
 
 ADD_I_VX :: proc(vx: u8)
@@ -730,12 +729,12 @@ main :: proc()
 
         for iCount in 0..<INSTRUCTION_PER_FRAMES
         {
-            i := fetch()
-            decode(i)
             if spriteWasDrawn || waitForKeyPressedRegister >= 0
             {
                 break
             }
+            i := fetch()
+            decode(i)
         }
         if spriteWasDrawn
         {
