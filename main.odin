@@ -27,6 +27,7 @@ waitForKeyPressedRegister : i8 = -1
 
 update_input :: proc()
 {
+    // AZERTY keyboard
     keyStates[0x1] = rl.IsKeyDown(rl.KeyboardKey.ONE)   // 1
     keyStates[0x2] = rl.IsKeyDown(rl.KeyboardKey.TWO)   // 2
     keyStates[0x3] = rl.IsKeyDown(rl.KeyboardKey.THREE) // 3
@@ -196,55 +197,25 @@ INSTRUCTION_PER_FRAMES :: DECODE_FREQUENCY / TARGET_FPS
 
 init_interpreterFont :: proc()
 {
-    spriteNumber := 0
-    sprite := slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F0909090F0 // 0
-    spriteNumber = 1
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x0000007020206020 // 1
-    spriteNumber = 2
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F080F010F0 // 2
-    spriteNumber = 3
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F010F010F0 // 3
-    spriteNumber = 4
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x0000001010F09090 // 4
-    spriteNumber = 5
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F010F080F0 // 5
-    spriteNumber = 6
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F090F080F0 // 6
-    spriteNumber = 7
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x00000040402010F0 // 7
-    spriteNumber = 8
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F090F090F0 // 8
-    spriteNumber = 9
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F010F090F0 // 9
-    spriteNumber = 10
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x0000009090F090F0 // A
-    spriteNumber = 11
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000E090E090E0 // B
-    spriteNumber = 12
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F0808080F0 // C
-    spriteNumber = 13
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000E0909090E0 // D
-    spriteNumber = 14
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x000000F080F080F0 // E
-    spriteNumber = 15
-    sprite = slice.reinterpret([]u64, memory[spriteNumber*5:spriteNumber*5+8])
-    sprite[0] = 0x0000008080F080F0 // F
-
+    font := []u8 {
+        0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+        0x20, 0x60, 0x20, 0x20, 0x70, // 1
+        0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
+        0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
+        0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+        0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+        0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+        0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+        0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+        0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+        0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+        0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+        0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+        0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+        0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+        0xF0, 0x80, 0xF0, 0x80, 0x80  // F
+    }
+    copy(memory[0:len(font)], font)
 }
 
 Instruction_nnn :: bit_field u16
@@ -405,32 +376,27 @@ increment_programCounter :: proc()
 // Instruction set
 SYS_ADDR :: proc(addr: u16)
 {
-    fmt.println("SYS_ADDR :", addr)
     // Do nothing
 }
 
 CLS :: proc()
 {
-    fmt.println("CLS")
     clear_pixels()
 }
 
 RET :: proc()
 {
-    fmt.println("RET :", registerSP, registerPC)
     registerSP = registerSP - 1
     registerPC = stack[registerSP]
 }
 
 JP_ADDR :: proc(addr: u16)
 {
-    fmt.println("JP_ADDR :", addr)
     registerPC = addr
 }
 
 CALL_ADDR :: proc(addr: u16)
 {
-    fmt.println("CALL_ADDR :", addr)
     stack[registerSP] = registerPC
     registerSP = registerSP + 1
     registerPC = addr
@@ -438,7 +404,6 @@ CALL_ADDR :: proc(addr: u16)
 
 SE_VX_BYTE :: proc(vx: u8, b: byte)
 {
-    fmt.println("SE_VX_BYTE :", vx, b)
     if registers[vx] == b
     {
         increment_programCounter()
@@ -447,7 +412,6 @@ SE_VX_BYTE :: proc(vx: u8, b: byte)
 
 SNE_VX_BYTE :: proc(vx: u8, b: byte)
 {
-    fmt.println("SNE_VX_BYTE :", vx, b)
     if registers[vx] != b
     {
         increment_programCounter()
@@ -456,7 +420,6 @@ SNE_VX_BYTE :: proc(vx: u8, b: byte)
 
 SE_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("SE_VX_VY :", vx, vy)
     if registers[vx] == registers[vy]
     {
         increment_programCounter()
@@ -465,46 +428,39 @@ SE_VX_VY :: proc(vx, vy : u8)
 
 LD_VX_BYTE :: proc(vx: u8, b: byte)
 {
-    fmt.println("LD_VX_BYTE :", vx, b)
     registers[vx] = b
 }
 
 ADD_VX_BYTE :: proc(vx: u8, b: byte)
 {
-    fmt.println("ADD_VX_BYTE", vx, b)
     registers[vx] = registers[vx] + b
 }
 
 LD_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("LD_VX_VY :", vx, vy)
     registers[vx] = registers[vy]
 }
 
 OR_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("OR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] | registers[vy]
     registers[0xF] = 0
 }
 
 AND_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("AND_VX_VY :", vx, vy)
     registers[vx] = registers[vx] & registers[vy]
     registers[0xF] = 0
 }
 
 XOR_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("XOR_VX_VY :", vx, vy)
     registers[vx] = registers[vx] ~ registers[vy]
     registers[0xF] = 0
 }
 
 ADD_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("ADD_VX_VY :", vx, vy)
     result : u16 = u16(registers[vx]) + u16(registers[vy])
     registers[vx] = u8(result)
     registers[0xF] = 1 if result > 255 else 0
@@ -512,7 +468,6 @@ ADD_VX_VY :: proc(vx, vy : u8)
 
 SUB_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("SUB_VX_VY :", vx, vy)
     flag := registers[vx] >= registers[vy]
     registers[vx] = registers[vx] - registers[vy]
     registers[0xF] = 1 if flag else 0
@@ -520,7 +475,6 @@ SUB_VX_VY :: proc(vx, vy : u8)
 
 SHR_VX_VY :: proc(vx, vy: u8)
 {
-    fmt.println("SHR_VX", vx)
     flag := registers[vy] & 0x01 == 1
     registers[vx] = registers[vy] >> 1
     registers[0xF] = 1 if flag else 0
@@ -528,7 +482,6 @@ SHR_VX_VY :: proc(vx, vy: u8)
 
 SUBN_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("SUBN_VX_VY :", vx, vy)
     flag := registers[vy] >= registers[vx]
     registers[vx] = registers[vy] - registers[vx]
     registers[0xF] = 1 if flag else 0
@@ -536,7 +489,6 @@ SUBN_VX_VY :: proc(vx, vy : u8)
 
 SHL_VX_VY :: proc(vx, vy: u8)
 {
-    fmt.println("SHL_VX :", vx)
     flag := (registers[vy] & 0x80) == 0x80
     registers[vx] = registers[vy] << 1
     registers[0xF] = 1 if flag else 0
@@ -544,7 +496,6 @@ SHL_VX_VY :: proc(vx, vy: u8)
 
 SNE_VX_VY :: proc(vx, vy : u8)
 {
-    fmt.println("SNE_VX_VY :", vx, vy)
     if registers[vx] != registers[vy]
     {
         increment_programCounter()
@@ -553,19 +504,16 @@ SNE_VX_VY :: proc(vx, vy : u8)
 
 LD_I_ADDR :: proc(addr: u16)
 {
-    fmt.println("LD_I_ADDR :", addr)
     registerI = addr
 }
 
 JP_V0_ADDR :: proc(addr: u16)
 {
-    fmt.println("JP_V0_ADDR", addr)
     registerPC = addr + u16(registers[0])
 }
 
 RND_VX_BYTE :: proc(vx: u8, b: byte)
 {
-    fmt.println("RND_VX_BYTE :", vx, b)
     randNum : u8
     nbRead := rand.read(slice.bytes_from_ptr(&randNum, 1))
     registers[vx] = randNum & b
@@ -574,7 +522,6 @@ RND_VX_BYTE :: proc(vx: u8, b: byte)
 spriteWasDrawn := false
 DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 {
-    fmt.println("DRW_VX_VY_N :", vx, vy, n)
     registers[0xF] = 0
     collision := false
     coordY := registers[vy] % SCREEN_HEIGHT
@@ -591,7 +538,6 @@ DRW_VX_VY_N :: proc(vx, vy: u8, n: byte)
 
 SKP_VX :: proc(vx: u8)
 {
-    fmt.println("SKP_VX :", vx)
     if keyStates[registers[vx]]
     {
         increment_programCounter()
@@ -600,7 +546,6 @@ SKP_VX :: proc(vx: u8)
 
 SKNP_VX :: proc(vx: u8)
 {
-    fmt.println("SKNP_VX :", vx)
     if !keyStates[registers[vx]]
     {
         increment_programCounter()
@@ -609,44 +554,37 @@ SKNP_VX :: proc(vx: u8)
 
 LD_VX_DT :: proc(vx: u8)
 {
-    fmt.println("LD_VX_DT :", vx)
     registers[vx] = registerDelayTimer
 }
 
 LD_VX_K :: proc(vx: u8)
 {
-    fmt.println("LD_VX_K :", vx)
     waitForKeyPressedRegister = i8(vx)
     latched = {}
 }
 
 LD_DT_VX :: proc(vx: u8)
 {
-    fmt.println("LD_DT_VX :", vx)
     registerDelayTimer = registers[vx]
 }
 
 LD_ST_VX :: proc(vx: u8)
 {
-    fmt.println("LD_ST_VX :", vx)
     registerSoundTimer = registers[vx]
 }
 
 ADD_I_VX :: proc(vx: u8)
 {
-    fmt.println("ADD_I_VX :", vx)
     registerI = registerI + u16(registers[vx])
 }
 
 LD_F_VX :: proc(vx: u8)
 {
-    fmt.println("LD_F_VX :", vx)
     registerI = u16(registers[vx] * 5)
 }
 
 LD_B_VX :: proc(vx: u8)
 {
-    fmt.println("LD_B_VX :", vx)
     vxValue := registers[vx]
     memory[registerI + 2] = vxValue % 10
     vxValue /= 10
@@ -657,7 +595,6 @@ LD_B_VX :: proc(vx: u8)
 
 LD_I_VX :: proc(vx: u8)
 {
-    fmt.println("LD_I_VX :", vx)
     for i in 0..=vx
     {
         memory[registerI] = registers[i]
@@ -667,7 +604,6 @@ LD_I_VX :: proc(vx: u8)
 
 LD_VX_I :: proc(vx: u8)
 {
-    fmt.println("LD_VX_I :", vx)
     for i in 0..=vx
     {
         registers[i] = memory[registerI]
